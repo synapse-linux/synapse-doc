@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MIT
+[[section-introduction-and-goals]]
+== Introduction and Goals
+
+Synapse Doc (`synapse-doc`, version `0.1.0-alpha.3` at `develop@545a83d`) is a
+console-first C17 document reader and read-only Markdown contract engine for
+Synapse Linux. It parses bounded UTF-8 Markdown, AsciiDoc, and reStructuredText
+documents into exact-major JSON schemas, renders plain/ANSI terminal output and
+an interactive `ncursesw` TUI without a graphical session, exports
+self-contained offline HTML or plain text artifacts, and serves read-only
+Markdown link-inventory, link-rewrite-planning, and semantic-presentation
+contracts for sibling Synapse applications.
+
+=== Requirements Overview
+
+* **Safe multi-format reading (`inspect`, `view`, `tui`):** Normalize bounded
+  safe subsets of Markdown, AsciiDoc, and reStructuredText into
+  `synapse.doc.ast/v1` while disabling raw HTML execution, passthrough,
+  includes, arbitrary directives/extensions, and remote resource fetches.
+* **Offline derived export (`export`):** Render deterministic, CSP-hardened
+  `interactive-html` or ANSI-free `text` artifacts and publish them atomically
+  without overwriting existing files, returning a `synapse.doc.export/v1`
+  receipt.
+* **Markdown Knowledge & Editor contracts (`links`, `rewrite-links`,
+  `present`):** Provide source-ranged Markdown link/metadata extraction
+  (`synapse.doc.links/v1`), read-only target-only rewrite planning
+  (`synapse.doc.link-rewrite/v1`), and frontmatter-separated semantic
+  presentation (`synapse.doc.presentation/v1`) without modifying
+  `synapse.doc.ast/v1` or mutating source files.
+* **Console-first operation:** Remain fully usable on a Linux TTY, over SSH,
+  and in Recovery without Wayland or X11 while supporting MIME delegation from
+  graphical hosts via `data/org.synapse.Doc.desktop`.
+
+=== Quality Goals
+
+[cols="1,2,4",options="header"]
+|===
+|Priority |Quality Goal |Concrete Architectural Expectation
+
+|1
+|Security & Safety (Fail-Closed)
+|Reject symlinks, invalid UTF-8, NUL bytes, oversized inputs (> 8 MiB), and
+malformed plans; disable raw HTML/includes/remote fetches; never invoke a shell
+or execute document-provided content.
+
+|2
+|Contract Determinism & Integrity
+|Exact-major JSON contracts (`synapse.doc.*/v1`), identical output across
+`LC_ALL` locales, byte-exact UTF-8 source ranges, SHA-256 verification on
+rewrite plans, and reproducible exports.
+
+|3
+|Bounded Resource Execution
+|Enforce compile-time limits across input bytes (8 MiB), output bytes (32 MiB),
+lines (262,144), line length (65,536 B), blocks (32,768), links (65,536),
+presentation runs (262,144), and frontmatter (64 KiB).
+
+|4
+|Console Portability & Independence
+|Operate as a single hardened `x86-64-baseline` C17 binary on TTY, SSH, and
+Recovery with zero Wayland/X11 or daemon dependencies.
+
+|5
+|Atomic Non-Destructive Output
+|Exported artifacts are written to same-directory temp files, `fsync`-flushed,
+and atomically linked only when the target does not exist (`ENOENT`); source
+documents are never mutated by `synapse-doc`.
+|===
+
+=== Stakeholders
+
+[cols="2,2,4",options="header"]
+|===
+|Role |Contact / Owner |Expectations
+
+|Terminal Users & Operators
+|Synapse Linux users
+|Fast, legible reading of `.md`, `.adoc`, and `.rst` files in terminal or TUI,
+visible security warnings, and reliable offline HTML/text export.
+
+|Synapse Knowledge Maintainers
+|Synapse project maintainers
+|Strict, code-aware `synapse.doc.links/v1` inventories and fail-closed
+`synapse.doc.link-rewrite/v1` planning that preserves surrounding bytes.
+
+|Synapse Editor Maintainers
+|Synapse project maintainers
+|Draft-tolerant `synapse.doc.presentation/v1` byte-ranged runs and exact CAS
+preimages so Editor owns all multi-file write transactions.
+
+|Synapse Files Maintainers
+|Synapse project maintainers
+|Clean direct-`argv` delegation for `text/markdown`, `text/x-asciidoc`, and
+`text/x-rst` via `org.synapse.Doc.desktop`.
+
+|Release & Security Reviewers
+|Synapse project maintainers
+|MIT licensing with SPDX headers, strict compiler/sanitizer/hardening gates,
+deterministic builds, and honest documentation of alpha subset limits.
+|===

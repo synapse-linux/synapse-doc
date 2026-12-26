@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MIT
+[[section-deployment-view]]
+== Deployment View
+
+Synapse Doc deploys as a single unprivileged native ELF executable on Linux
+(`x86-64-baseline`), with optional desktop MIME registration and standalone
+offline HTML/text artifact consumption.
+
+.Deployment View — Linux TTY/SSH/Recovery host, Desktop integration, and Offline artifact consumer
+image::../../c4/images/04-deployment.svg[Deployment diagram showing Linux TTY/SSH/Recovery host with hardened /usr/bin/synapse-doc and shared libs, Synapse Linux Desktop Host with org.synapse.Doc.desktop and sibling callers, and Offline Artifact Consumer viewing CSP-hardened HTML or plain text,width=760]
+
+=== Installed Filesystem Layout (`Makefile`)
+
+[cols="3,2,4",options="header"]
+|===
+|Installed Path |Mode |Artifact & Role
+
+|`$(BINDIR)/synapse-doc` (`/usr/bin/synapse-doc`)
+|`0755`
+|Hardened PIE C17 binary (`-Wl,-z,relro,-z,now -pie`, `-fstack-protector-strong`,
+`-D_FORTIFY_SOURCE=3`, `-march=x86-64 -mtune=generic`).
+
+|`$(DATADIR)/applications/org.synapse.Doc.desktop`
+|`0644`
+|Freedesktop entry (`Terminal=true`, `Exec=synapse-doc tui %f`) binding
+`text/markdown`, `text/x-asciidoc`, and `text/x-rst`.
+
+|`$(DATADIR)/doc/synapse-doc/{README.md,CHANGELOG.md,architecture.md,json-contracts.md}`
+|`0644`
+|Packaged documentation installed by `make install`.
+
+|`$(DATADIR)/licenses/synapse-doc/LICENSE`
+|`0644`
+|First-party MIT license text.
+|===
+
+=== Runtime Dependencies and Staging
+
+* **Dynamic libraries (`pkg-config`):** `synapse-core` (`libsynapse-core`),
+  `json-c`, `libcrypto` (OpenSSL EVP), and `ncursesw`.
+* **Staged core builds:** Passing `CORE_ROOT=<dir>` compiles and links against
+  a staged `libsynapse-core` prefix and adds reproducible `-ffile-prefix-map` /
+  `-fdebug-prefix-map` / `-fmacro-prefix-map` mappings while setting
+  `LD_LIBRARY_PATH` during `make test`.
+* **No persistent runtime state:** Synapse Doc owns no sockets, daemons,
+  databases, lock files, or configuration directories.

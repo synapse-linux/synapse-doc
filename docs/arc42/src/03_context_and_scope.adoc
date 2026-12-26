@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: MIT
+[[section-context-and-scope]]
+== Context and Scope
+
+=== Business Context
+
+Synapse Doc sits at the read-only document parsing and presentation boundary of
+Synapse Linux. Users invoke `synapse-doc` directly from a terminal or desktop
+MIME launcher, while sibling applications (Synapse Files, Synapse Knowledge,
+and Synapse Editor) invoke it via direct `argv` and consume exact-major JSON on
+stdout.
+
+.C4 System Context — Synapse Doc actors, sibling consumers, and filesystem boundaries
+image::../../c4/images/01-system-context.svg[C4 System Context diagram showing Terminal User, Synapse Files, Synapse Knowledge, Synapse Editor, Synapse Doc C17 CLI/TUI, Local UTF-8 Document Files, and Exported Offline Artifacts,width=760]
+
+=== Technical Context
+
+[cols="2,2,2,2",options="header"]
+|===
+|Partner / Interface |Input to Synapse Doc |Output from Synapse Doc |Protocol / Contract
+
+|Terminal User / Operator
+|CLI `argv`, flags (`--input`, `--format`, `--color`, `--width`, `--artifact`,
+`--output`, `--plan`), `NO_COLOR`, TUI keys
+|Plain/ANSI text, `ncursesw` TUI frames, JSON on stdout, errors on stderr,
+exit codes `0`/`1`/`2`
+|POSIX `argv`, TTY/PTY, stdout/stderr
+
+|Synapse Files
+|Document file path for `text/markdown`, `text/x-asciidoc`, `text/x-rst`
+|Interactive `ncursesw` TUI session (`Exec=synapse-doc tui %f`)
+|Desktop entry (`data/org.synapse.Doc.desktop`), direct `argv`
+
+|Synapse Knowledge
+|Markdown file path (`links`) and `synapse.doc.link-rewrite-plan/v1` JSON file
+(`rewrite-links --plan`)
+|`synapse.doc.links/v1` inventory or `synapse.doc.link-rewrite/v1` target
+replacement ranges + preimages
+|Direct `argv` + bounded UTF-8 JSON on stdout
+
+|Synapse Editor
+|Markdown file path (`present`, optionally `--input markdown`) and rewrite ranges
+from Knowledge
+|`synapse.doc.presentation/v1` frontmatter + source-ranged blocks and inline
+runs
+|Direct `argv` + bounded UTF-8 JSON on stdout
+
+|Local Filesystem (Source)
+|Regular non-symlink UTF-8 files <= 8 MiB (`.md`, `.markdown`, `.mdown`,
+`.adoc`, `.asciidoc`, `.rst`, `.rest`, rewrite plan JSON)
+|None (strictly read-only)
+|POSIX `lstat`, `synapse_read_file`
+
+|Local Filesystem & Offline Browser (Export)
+|Non-existent destination path (`--output FILE`)
+|Self-contained HTML (strict CSP, <= 32 MiB) or 88-col plain text (mode `0644`)
++ `synapse.doc.export/v1` stdout receipt
+|POSIX `mkstemp`, `fchmod`, `fsync`, `link`/`unlink`, dir `fsync`
+|===

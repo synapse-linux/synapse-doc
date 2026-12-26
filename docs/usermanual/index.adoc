@@ -1,0 +1,380 @@
+// SPDX-License-Identifier: MIT
+= Synapse Doc — User Manual
+:doctype: article
+:toc: left
+:toclevels: 3
+:icons: font
+:sectlinks:
+:sectanchors:
+
+This manual covers building, running, navigating, and troubleshooting
+`synapse-doc` (`0.1.0-alpha.3`). For system design, C4 views, ADRs, and
+technical risks, see the
+link:../arc42/arc42-template.adoc[Architecture Documentation (arc42)].
+
+== Getting Started
+
+=== Prerequisites
+
+* Linux (`x86-64-baseline`) with a C17 compiler (`cc`), `make`, and `pkg-config`
+* Runtime and development libraries: `libsynapse-core`, `json-c`, OpenSSL
+  `libcrypto`, and `ncursesw`
+* Optional: `python3` for `make test`, `desktop-file-validate` for validating
+  `data/org.synapse.Doc.desktop`, and `node` for validating exported HTML JS
+
+=== Build, Test, and Install
+
+[source,sh]
+----
+make
+make test
+sudo make install
+----
+
+If `libsynapse-core` is staged outside system directories, pass `CORE_ROOT`:
+
+[source,sh]
+----
+make CORE_ROOT=/path/to/core-stage
+make test CORE_ROOT=/path/to/core-stage
+----
+
+Verify the installed binary:
+
+[source,sh]
+----
+synapse-doc --version
+# synapse-doc 0.1.0-alpha.3
+
+synapse-doc --help
+----
+
+== CLI Reference and Workflows
+
+`synapse-doc` exposes seven subcommands. Every command validates that input
+files are regular non-symlink UTF-8 files (without NUL bytes) up to 8 MiB.
+
+[cols="2,4,2",options="header"]
+|===
+|Subcommand |Purpose |Supported Inputs
+
+|`inspect`
+|Print summary metadata (title, format, SHA-256, bytes, block and warning
+counts).
+|Markdown, AsciiDoc, reST
+
+|`view`
+|Render wrapped plain/ANSI terminal output or emit normalized
+`synapse.doc.ast/v1` JSON.
+|Markdown, AsciiDoc, reST
+
+|`tui`
+|Open the full-screen interactive `ncursesw` terminal reader.
+|Markdown, AsciiDoc, reST
+
+|`export`
+|Atomically publish an offline `interactive-html` or `text` file without
+overwriting existing paths.
+|Markdown, AsciiDoc, reST
+
+|`links`
+|Extract source-ranged Markdown frontmatter, tags, wikilinks, embeds, links,
+and images (`synapse.doc.links/v1`).
+|Markdown only
+
+|`rewrite-links`
+|Validate a `synapse.doc.link-rewrite-plan/v1` JSON file and emit exact
+target-only preimage replacements (`synapse.doc.link-rewrite/v1`) without
+modifying the source file.
+|Markdown only
+
+|`present`
+|Emit frontmatter-separated, source-ranged blocks and inline runs
+(`synapse.doc.presentation/v1`) tolerant of unfinished draft markup.
+|Markdown only
+|===
+
+=== Format Detection
+
+By default (`--input auto`), `synapse-doc` detects the format from the file
+extension (case-insensitive ASCII):
+
+* **Markdown:** `.md`, `.markdown`, `.mdown`
+* **AsciiDoc:** `.adoc`, `.asciidoc`
+* **reStructuredText:** `.rst`, `.rest`
+
+For extensionless files, pass `--input markdown`, `--input asciidoc`, or
+`--input rst` (`present` accepts `--input auto` or `--input markdown` only).
+
+=== Inspecting a Document (`inspect`)
+
+[source,sh]
+----
+synapse-doc inspect tests/fixtures/sample.md
+# Synapse Markdown
+# markdown: 256 bytes, 9 blocks, 1 warnings
+
+synapse-doc inspect tests/fixtures/sample.md --format json
+----
+
+JSON output uses `synapse.doc.inspect/v1` and includes `format`, `title`,
+`sourceSha256`, `sourceBytes`, `blocks`, `warnings`, and `blocksByKind`.
+
+=== Viewing in the Terminal (`view`)
+
+[source,sh]
+----
+# Auto-colored wrapped output (default width 88, valid range 20..240)
+synapse-doc view tests/fixtures/sample.adoc --width 80
+
+# Force plain text (also honored automatically when NO_COLOR is set or stdout is piped)
+synapse-doc view tests/fixtures/sample.rst --color never
+
+# Emit normalized synapse.doc.ast/v1 JSON
+synapse-doc view tests/fixtures/sample.md --format json
+----
+
+Color modes:
+
+* `--color auto` (default): enables ANSI colors only when stdout is a TTY and
+  `NO_COLOR` is unset.
+* `--color always`: always emits ANSI color escape sequences.
+* `--color never`: emits plain UTF-8 text without escape sequences.
+
+=== Exporting Offline Artifacts (`export`)
+
+Export produces either a self-contained offline HTML viewer
+(`interactive-html`) or an ANSI-free 88-column plain text file (`text`):
+
+[source,sh]
+----
+# Export self-contained offline HTML (fails if output already exists)
+synapse-doc export tests/fixtures/sample.md \
+  --artifact interactive-html \
+  --output out/sample.html \
+  --format json
+
+# Export plain text
+synapse-doc export tests/fixtures/sample.adoc \
+  --artifact text \
+  --output out/sample.txt
+----
+
+Key export guarantees:
+
+* **No overwrite:** If `--output` already exists (even as a symlink), `export`
+  exits `1` without touching it. Remove or choose a new filename first.
+* **Atomic publication:** Output is written to a temporary file in the target
+  directory, flushed with `fsync`, and linked atomically with mode `0644`.
+* **Offline CSP security:** `interactive-html` escapes all document strings,
+  makes zero network requests, and provides a sticky table of contents plus
+  client-side block search.
+* **Receipt:** `--format json` emits `synapse.doc.export/v1` with
+  `inputFormat`, `artifact`, `bytes`, `sha256`, and `warnings` (path omitted).
+
+// TODO: capture screenshot of exported interactive-html desktop view showing sticky search bar, table of contents sidebar, rendered code/admonition/warning blocks, and live match counter (docs/usermanual/images/03-export-html-desktop.png)
+
+// TODO: capture screenshot of exported interactive-html narrow/responsive layout (<= 760px viewport) showing collapsed top table of contents and filtered search results (docs/usermanual/images/04-export-html-responsive.png)
+
+=== Extracting Markdown Links (`links`)
+
+[source,sh]
+----
+synapse-doc links tests/fixtures/knowledge.md
+# Markdown link inventory: 9 links, 5 tags, 2 aliases
+
+synapse-doc links tests/fixtures/knowledge.md --format json
+----
+
+`links` scans leading YAML frontmatter (`title`, `alias`/`aliases`,
+`tag`/`tags`), inline `#tags`, wikilinks (`[[Target#Heading|^block|Label]]`),
+embeds (`![[Target|Label]]`), Markdown links, and Markdown images while
+ignoring fenced code blocks, inline code spans, and escaped `\[[...]]`.
+Incomplete code fences, unclosed wikilinks, or unsupported complex relevant
+YAML values fail closed with exit `1`.
+
+=== Planning Read-Only Link Rewrites (`rewrite-links`)
+
+`rewrite-links` validates a `synapse.doc.link-rewrite-plan/v1` JSON plan
+against the source file's SHA-256 and live parse, then emits exact target-only
+replacement ranges and preimages (`synapse.doc.link-rewrite/v1`):
+
+[source,sh]
+----
+synapse-doc rewrite-links notes/home.md --plan rewrite-plan.json --format json
+----
+
+* `rewrite-links` **never** modifies `notes/home.md`; Synapse Editor applies
+  the returned `startByte`, `endByte`, `before`, and `text` ranges inside its
+  own compare-and-swap transaction.
+* Labels, `#Heading`/`#^block` fragments, optional Markdown titles, and all
+  unrelated bytes are preserved byte-for-byte.
+* Markdown replacement targets containing spaces or parentheses are
+  automatically wrapped in `<...>` together with any existing fragment.
+* Stale `sourceSha256`, mismatched fields, overlapping/unordered ranges,
+  external/absolute/delimiter-breaking `newTarget` values, extra JSON keys, or
+  symlink plan files fail closed with exit `1`.
+
+=== Generating Semantic Presentation (`present`)
+
+[source,sh]
+----
+synapse-doc present tests/fixtures/presentation.md
+# Semantic Markdown presentation: 9 blocks, 26 inline runs, 2 warnings
+
+synapse-doc present tests/fixtures/presentation.md --format json
+----
+
+`present` separates leading YAML frontmatter (exposing only `present`,
+`startByte`, `endByte`, and a simple `title`) from body blocks and emits
+source-ranged inline runs (`text`, `emphasis`, `strong`, `code`, `link`,
+`wikilink`, `embed`, `image`, `tag`). Incomplete inline syntax (such as
+`[[incomplete` or `*unfinished`) degrades safely to inert `text` runs so live
+editor previews continue working while typing.
+
+== Interactive TUI Reader (`tui`)
+
+Launch the terminal reader directly on any supported file (works on a Linux
+console TTY, over SSH, or in Recovery without Wayland/X11):
+
+[source,sh]
+----
+synapse-doc tui tests/fixtures/sample.md
+----
+
+=== Navigation and Keybindings
+
+[cols="2,5",options="header"]
+|===
+|Key(s) |Action
+
+|`↓` or `j`
+|Scroll down one line
+
+|`↑` or `k`
+|Scroll up one line
+
+|`PgDn`
+|Scroll down one page (`viewport height - 2` lines, minimum 1)
+
+|`PgUp`
+|Scroll up one page
+
+|`Home` or `g`
+|Jump to the top of the document
+
+|`End` or `G`
+|Jump to the bottom of the document
+
+|`q` or `Esc`
+|Quit the TUI and restore the terminal
+|===
+
+=== Reading the TUI Display
+
+* **Top bar:** Displays the document title in bold cyan.
+* **Body markers:** Headings use `◆`/`◇` (cyan), code lines use `  |` (green),
+  image placeholders use `▣` (magenta), and admonitions/warnings use `!` / `⚠`
+  (yellow).
+* **Bottom status bar:** Displays `<format> · safe|warnings · ↑↓ PgUp/PgDn · q`.
+  `warnings` indicates one or more security or parser warning blocks are
+  present in the document.
+
+// TODO: capture screenshot of `synapse-doc tui tests/fixtures/sample.md` in an 80x24 terminal showing the title bar, rendered headings/code/image placeholder, warning marker, and bottom status bar (docs/usermanual/images/01-tui-reader.png)
+
+// TODO: capture screenshot of `synapse-doc tui tests/fixtures/sample.adoc` showing AsciiDoc admonition and disabled `include::` security warning block in the TUI (docs/usermanual/images/02-tui-warnings.png)
+
+== Safe Subset and Warning Blocks
+
+Synapse Doc intentionally parses a bounded safe subset and disables
+security-sensitive constructs rather than executing them:
+
+[cols="2,3,3",options="header"]
+|===
+|Format |Implemented Safe Constructs |Intentionally Disabled (Emits `warning`)
+
+|Markdown
+|ATX headings (`#`–`######`), paragraphs, unordered (`-`, `*`, `+`) and ordered
+(`1.`) lists, quotes (`>`), fenced code (`` ``` `` / `~~~`), horizontal rules
+(`---`, `***`, `___`), local Markdown image blocks (`![alt] (target)`).
+|Raw HTML lines (rendered literally as text + `security` warning), remote
+images (`://`, `data:` + `security` warning), unclosed code fences (`parser`
+warning).
+
+|AsciiDoc
+|Headings (`=`–`======`), paragraphs, unordered (`*`, `-`) and ordered (`.`)
+lists, `[source,lang]` + `----` code blocks, admonitions (`NOTE:`, `TIP:`,
+`IMPORTANT:`, `WARNING:`, `CAUTION:`), local `image::` block macros.
+|`include::` macros and `++++` passthrough blocks (`security` warning), remote
+images (`security` warning), unclosed `----` blocks (`parser` warning).
+
+|reStructuredText
+|Underlined headings (`=`, `-`, `~`, `^`, `"`, `` ` ``), paragraphs, unordered
+lists, `.. code-block::`, `.. note::` / `.. warning::` / `.. tip::`,
+3-space-indented quotes, `.. image::`.
+|`.. include::` and `.. raw::` directives (`security` warning), remote images
+(`security` warning).
+|===
+
+NOTE: Images render as typed placeholders showing alt text and target. Tables,
+task lists, nested inline emphasis, and arbitrary YAML values are outside the
+current Alpha profiles.
+
+== Desktop Integration
+
+Installing `synapse-doc` installs `data/org.synapse.Doc.desktop` to
+`/usr/share/applications/org.synapse.Doc.desktop`:
+
+* Launches `synapse-doc tui %f` inside the system terminal (`Terminal=true`).
+* Registers MIME types `text/markdown`, `text/x-asciidoc`, and `text/x-rst` so
+  Synapse Files and desktop launchers delegate document viewing directly to
+  `synapse-doc`.
+
+== Exit Codes and Troubleshooting
+
+[cols="1,5",options="header"]
+|===
+|Exit Code |Meaning
+
+|`0`
+|Command completed successfully.
+
+|`1`
+|Input validation, parse/schema/bound failure, or export publication error.
+
+|`2`
+|Invalid CLI syntax, unknown subcommand/flag, or out-of-range `--width`.
+|===
+
+=== Common Errors and Remedies
+
+[cols="3,4",options="header"]
+|===
+|Error Message |Cause & Remedy
+
+|`unknown document format; use --input markdown\|asciidoc\|rst`
+|The file has no recognized extension. Pass `--input markdown`,
+`--input asciidoc`, or `--input rst` explicitly.
+
+|`input must be a regular non-symlink file up to 8 MiB`
+|The path is a symlink, directory, FIFO/device, missing file, or exceeds
+8 MiB (`8,388,608` bytes). Resolve the canonical regular file path or split
+oversized inputs.
+
+|`input is incomplete, non-UTF-8 or contains NUL`
+|Input contains invalid UTF-8 byte sequences or embedded NUL (`\0`) bytes.
+Re-encode the document as valid UTF-8.
+
+|`output already exists`
+|`export` refuses to overwrite existing files. Choose a new `--output` path or
+remove the previous artifact manually.
+
+|`frontmatter is unclosed or exceeds 64 KiB`
+|A Markdown file begins with `---` without a closing `---`/`...` within 64 KiB.
+Close the frontmatter block before running `links` or `present`.
+
+|`link rewrite plan schema, source hash or operation count is invalid` /
+`link rewrite operation does not match parsed source`
+|The source file changed after `links` ran, or the plan has invalid/extra keys
+or mismatched fields. Re-run `synapse-doc links` to regenerate a fresh plan.
+|===

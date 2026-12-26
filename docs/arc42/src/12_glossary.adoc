@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: MIT
+[[section-glossary]]
+== Glossary
+
+[cols="2,5",options="header"]
+|===
+|Term |Definition
+
+|AST (`synapse.doc.ast/v1`)
+|Normalized, exact-major typed block representation of Markdown, AsciiDoc, and
+reStructuredText documents produced by `synapse-doc view --format json`.
+
+|Atomic No-Overwrite Publish
+|File publication sequence in `sd_publish_file` (`lstat` `ENOENT`, `mkstemp`,
+`fchmod(0644)`, `fsync`, `link`, `unlink`, parent directory `fsync`) that
+prevents partial writes and refuses to clobber existing targets.
+
+|CAS Transaction
+|Compare-and-swap multi-file edit transaction owned by Synapse Editor using
+`sourceSha256`, byte ranges, and exact `before` preimages calculated by
+`synapse-doc rewrite-links`.
+
+|Exact-Major JSON Contract
+|Versioned JSON schema (`synapse.doc.<name>/v1`) with fixed root and item key
+sets where unknown major versions or unexpected keys fail closed.
+
+|Frontmatter
+|Leading YAML metadata block delimited by `---` and closed by `---` or `...`
+(bounded to 64 KiB) parsed by `links` and separated from visual blocks by
+`present`.
+
+|Generated Warning Block
+|Synthetic `warning` block (`generated: true` in `presentation/v1`, empty byte
+range `[anchor, anchor]`) emitted when disabled constructs (raw HTML, includes,
+remote media) or unclosed code fences are encountered.
+
+|Half-Open Byte Range
+|UTF-8 source offset pair `[startByte, endByte)` where `startByte` is
+inclusive, `endByte` is exclusive, and both land on valid UTF-8 codepoint
+boundaries.
+
+|Inline Run
+|Typed span inside a `presentation/v1` body block (`text`, `emphasis`, `strong`,
+`code`, `link`, `wikilink`, `embed`, `image`, or `tag`) carrying exact outer
+and payload byte ranges.
+
+|Interactive HTML
+|Self-contained offline HTML artifact produced by `export --artifact
+interactive-html` with escaped document text, strict CSP, sticky TOC, and
+client-side block search.
+
+|Preimage (`before`)
+|Exact UTF-8 byte slice currently present at `[startByte, endByte)` in the
+immutable source file, returned by `rewrite-links` so Editor can verify no
+concurrent edit occurred before applying `text`.
+
+|Safe Reader Profile
+|Bounded format-specific parser subset (Markdown, AsciiDoc, or reST) that
+intentionally disables executable, raw-passthrough, include, extension, and
+remote-fetch constructs.
+
+|Sibling Contract
+|Read-only Markdown projection (`links/v1`, `link-rewrite/v1`, or
+`presentation/v1`) that coexists alongside `synapse.doc.ast/v1` without
+modifying its schema.
+
+|Wikilink / Embed
+|Markdown knowledge link syntax `[[Target#Heading|^block|Label]]` (`wikilink`)
+and `![[Target|Label]]` (`embed`) recognized by `links` and `present` outside
+code spans and fences.
+|===
