@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: MIT
+include::config.adoc[]
+
+= Synapse Doc — Architecture Documentation (arc42)
+:revnumber: 8.2-EN
+:revdate: 2026-12-26
+:revremark: Aligned with develop@545a83d (0.1.0-alpha.3)
+:toc-title: Table of Contents
+
+include::about-arc42.adoc[]
+
+***
+
+:numbered:
+
+<<<<
+include::src/01_introduction_and_goals.adoc[]
+
+<<<<
+include::src/02_architecture_constraints.adoc[]
+
+<<<<
+include::src/03_context_and_scope.adoc[]
+
+<<<<
+include::src/04_solution_strategy.adoc[]
+
+<<<<
+include::src/05_building_block_view.adoc[]
+
+<<<<
+include::src/06_runtime_view.adoc[]
+
+<<<<
+include::src/07_deployment_view.adoc[]
+
+<<<<
+include::src/08_concepts.adoc[]
+
+<<<<
+include::src/09_architecture_decisions.adoc[]
+
+<<<<
+include::src/10_quality_requirements.adoc[]
+
+<<<<
+include::src/11_technical_risks.adoc[]
+
+<<<<
+include::src/12_glossary.adoc[]
+
+<<<<
+:numbered!:
+include::src/13_appendices.adoc[]

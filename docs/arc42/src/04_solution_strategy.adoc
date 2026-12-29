@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: MIT
+[[section-solution-strategy]]
+== Solution Strategy
+
+Synapse Doc achieves its quality goals from <<section-introduction-and-goals>>
+through four foundational architectural decisions (each recorded in full in
+<<section-design-decisions>>):
+
+[cols="2,3,2,1",options="header"]
+|===
+|Quality Goal |Architectural Approach |Realization in Code |ADR
+
+|Security & Safety (Fail-Closed)
+|Parse only a bounded safe subset per format; disable raw HTML, passthrough,
+includes, arbitrary directives/extensions, and remote image fetching; surface
+disabled constructs as explicit `warning` blocks; reject symlinks, NUL bytes,
+and invalid UTF-8 at intake.
+|`sd_read_source` & format adapters (`src/parse.c`), strict CSP + HTML escaping
+(`src/render.c`)
+|link:../../adr/0001-bounded-safe-markup-subset.md[ADR-0001]
+
+|Contract Determinism & Integrity
+|Decouple Markdown Knowledge (`links/v1`, `link-rewrite/v1`) and Editor
+(`presentation/v1`) contracts from the multi-format reader AST (`ast/v1`);
+retain exact UTF-8 byte ranges and validate rewrite plans against source
+SHA-256 and live re-parse before emitting preimage replacements.
+|`src/links.c`, `src/presentation.c`, OpenSSL `EVP_sha256`
+|link:../../adr/0002-sibling-readonly-markdown-contracts.md[ADR-0002]
+
+|Atomic Non-Destructive Output
+|Generate deterministic offline `interactive-html` and `text` in memory up to
+32 MiB, check destination absence (`ENOENT`), write via `mkstemp` + `fsync`,
+and commit with `link`/`unlink` + directory `fsync`.
+|`sd_render_interactive_html`, `sd_publish_file` (`src/render.c`)
+|link:../../adr/0003-atomic-no-overwrite-offline-export.md[ADR-0003]
+
+|Console Portability & Bounded Resources
+|Ship a single hardened C17 binary linked against `libsynapse-core`, `json-c`,
+`libcrypto`, and `ncursesw`; expose direct `argv` + JSON contracts without a
+daemon or GUI runtime; enforce compile-time bounds from `src/doc_internal.h`.
+|`src/main.c`, `src/doc_internal.h`, `Makefile`
+|link:../../adr/0004-c17-console-first-libsynapse-core.md[ADR-0004]
+|===

@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: MIT
+[[section-concepts]]
+== Crosscutting Concepts
+
+=== Bounded Resource Envelope
+
+Every parser, scanner, and renderer enforces compile-time caps defined in
+`src/doc_internal.h` to guarantee bounded memory and CPU usage on untrusted
+inputs:
+
+[cols="3,2,4",options="header"]
+|===
+|Constant (`src/doc_internal.h`) |Limit |Applies To
+
+|`SD_INPUT_LIMIT`
+|8 MiB (`8,388,608` B)
+|Input source file (`sd_read_source`) and rewrite plan file (`SD_REWRITE_PLAN_LIMIT`)
+
+|`SD_OUTPUT_LIMIT`
+|32 MiB (`33,554,432` B)
+|Rendered terminal text, exported HTML, `presentation/v1`, and `link-rewrite/v1` JSON
+
+|`SD_MAX_LINES` / `SD_LINE_LIMIT`
+|262,144 lines / 65,536 B
+|Line splitting (`parse.c`) and line validation (`presentation.c`)
+
+|`SD_MAX_BLOCKS` / `SD_BLOCK_TEXT_LIMIT`
+|32,768 blocks / 256 KiB
+|AST (`ast/v1`) and presentation (`presentation/v1`) block arrays and block text
+
+|`SD_MAX_PRESENTATION_RUNS`
+|262,144 runs
+|Total inline runs across all blocks in `synapse.doc.presentation/v1`
+
+|`SD_MAX_LINKS` / `SD_MAX_METADATA_VALUES`
+|65,536 / 4,096
+|Links, tags, and rewrite operations (`65,536`); frontmatter aliases (`4,096`)
+
+|`SD_FRONTMATTER_LIMIT`
+|64 KiB (`65,536` B)
+|Leading YAML frontmatter block in `links` and `present`
+
+|`SD_TITLE_LIMIT` / `SD_TARGET_LIMIT` / `SD_LINK_LABEL_LIMIT`
+|512 B / 4,096 B / 4,096 B
+|Document titles/info strings, link/image targets/fragments, and link labels
+|===
+
+=== Security, Input Validation, and Escaping
+
+* **Unified intake (`sd_read_source`):** Rejects non-regular files and symlinks
+  via `lstat` + `S_ISREG`, bounds reads via `synapse_read_file(..., SD_INPUT_LIMIT)`,
+  rejects embedded NUL bytes and invalid UTF-8 sequences (including overlong
+  encodings and UTF-16 surrogates `U+D800`–`U+DFFF`), and computes a 64-hex
+  SHA-256 digest via OpenSSL `EVP_sha256`.
+* **No shell or external process execution:** Paths containing shell
+  metacharacters (e.g., `document;touch PWNED.md`) are handled strictly as
+  POSIX file path strings.
+* **Disabled dangerous markup:** Raw HTML lines, AsciiDoc `include::` / `++++`,
+  reST `.. include::` / `.. raw::`, and remote image targets (`://`, `data:`)
+  never execute or fetch; they emit explicit `warning` blocks.
+* **HTML escaping & strict CSP:** `html_text()` escapes `&`, `<`, `>`, `"`, `'`
+  and drops control bytes `< 0x20` except `\t` and `\n`. Exported
+  `interactive-html` embeds a restrictive `Content-Security-Policy` meta tag
+  with `default-src 'none'`, `connect-src 'none'`, `object-src 'none'`,
+  `base-uri 'none'`, and `form-action 'none'`.
+* **Safe link rewrite targets:** `safe_rewrite_target()` rejects empty,
+  absolute (`/`), external (`://`, `mailto:`, `data:`), control-bearing,
+  `#`/`\`-bearing, and delimiter-breaking (`|`, `[`, `]`, `<`, `>`) targets.
+  Markdown destinations containing whitespace or parentheses are automatically
+  wrapped in `<...>` together with any preserved fragment.
+
+=== Exact-Major Versioned JSON Contracts
+
+All machine-readable outputs carry an explicit `"schema"` field and exact key
+sets (detailed in link:../../json-contracts.md[JSON Contracts]):
+
+* `synapse.doc.inspect/v1` (`inspect --format json`)
+* `synapse.doc.ast/v1` (`view --format json`)
+* `synapse.doc.presentation/v1` (`present --format json`)
+* `synapse.doc.links/v1` (`links --format json`)
+* `synapse.doc.link-rewrite-plan/v1` (input to `rewrite-links --plan`)
+* `synapse.doc.link-rewrite/v1` (`rewrite-links --format json`)
+* `synapse.doc.export/v1` (`export --format json`)
+
+JSON serialization uses `JSON_C_TO_STRING_PLAIN | JSON_C_TO_STRING_NOSLASHESCAPE`
+(and `synapse_json_string` in `main.c`). Plan ingestion uses
+`json_tokener_new_ex(64)` with trailing-garbage rejection and exact object-key
+count verification (`3` root keys, `7` operation keys).
+
+=== Localization and Deterministic Output
+
+* **CLI and JSON:** Text summaries and JSON contracts are deterministic `en_US`
+  and locale-invariant, verified under `LC_ALL=C`, `LC_ALL=ar_SA.UTF-8`, and
+  `LC_ALL=it_IT.UTF-8` in `tests/run.sh`.
+* **TUI:** `sd_run_tui` calls `setlocale(LC_ALL, "")` so `ncursesw` renders
+  UTF-8 glyphs cleanly, while status bar literals remain fixed `en_US`.
+* **Exported HTML:** Reproducible byte-for-byte across runs (`cmp`-verified in
+  `tests/run.sh`). Its inline JS dictionary currently carries 2 locales
+  (`en-US`/`it-IT`), tracked in <<section-risks-and-technical-debt>>.
+
+=== Error Handling and Exit Codes
+
+* **`0`:** Command succeeded cleanly.
+* **`1`:** Runtime, I/O, validation, schema, bound, or atomic-publish error; a
+  single-line `synapse-doc: <message>` diagnostic is written to stderr.
+* **`2`:** CLI usage error (missing/unknown subcommand, invalid flag, or
+  out-of-range `--width`); usage help is printed to stderr.
+
+=== Testing and Verification Strategy
+
+`make test` runs `tests/run.sh`, which executes end-to-end fixture checks for
+all three formats, locale-invariance checks, `rewrite-links` round-trip and
+negative validation, HTML XSS/CSP/reproducibility and `node --check` JS checks,
+PTY `ncursesw` TUI smoke checks via `script`, desktop-file validation via
+`desktop-file-validate`, hostile input/symlink/shell-metacharacter rejections,
+and `tests/test_presentation_random.py` (300 deterministic seeded `0xD0C51A`
+documents checking exact UTF-8 byte boundary and source-slice invariants).

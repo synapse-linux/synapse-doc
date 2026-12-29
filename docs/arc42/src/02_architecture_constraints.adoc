@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MIT
+[[section-architecture-constraints]]
+== Architecture Constraints
+
+=== Technical Constraints
+
+[cols="2,5",options="header"]
+|===
+|Constraint |Background & Enforcement
+
+|C17 & `libsynapse-core`
+|Authoritative implementation is standard C17 (`-std=c17`) linked against
+released `libsynapse-core`, `json-c`, OpenSSL `libcrypto`, and `ncursesw`
+(`Makefile`).
+
+|Hardened `x86-64-baseline` build
+|Compiled with `-O2 -g -Wall -Wextra -Wpedantic -Werror -D_FORTIFY_SOURCE=3
+-fstack-protector-strong -fPIE -march=x86-64 -mtune=generic` and linked with
+`-Wl,-z,relro,-z,now -pie` plus reproducible prefix maps (`Makefile`).
+
+|No GUI, daemon, or network runtime
+|Must function on a Linux TTY, over SSH, and in Recovery without Wayland, X11,
+an embedded browser, background services, or outbound network access.
+
+|No shell execution or source mutation
+|Never pass paths, prose, attributes, or directives to a shell (`system`/`popen`
+absent). All commands except `export` are strictly read-only; `export` only
+publishes new derived files without overwrite.
+
+|Exact-major versioned JSON contracts
+|Machine interfaces use exact-major schemas (`synapse.doc.*/v1`). Sibling
+Markdown contracts (`links`, `rewrite-links`, `present`) must not mutate
+`synapse.doc.ast/v1`.
+|===
+
+=== Organizational and Policy Constraints
+
+[cols="2,5",options="header"]
+|===
+|Constraint |Background & Enforcement
+
+|First-party MIT licensing
+|First-party source, tests, build definitions, and documentation are licensed
+under the MIT License (`LICENSE`) with `SPDX-License-Identifier: MIT` markers.
+Third-party libraries retain their own licenses.
+
+|Scope separation across Synapse apps
+|Synapse Doc owns bounded document parsing, presentation projection, terminal
+reading, and derived offline export. Synapse Knowledge owns vault identity and
+target spelling; Synapse Editor owns multi-file CAS writes; Synapse Files owns
+navigation; `synapse-chart` owns chart semantics (`AGENTS.md`).
+
+|Deterministic `en_US` CLI/TUI prose
+|Per workspace localization policy, first-party CLI/TUI human output is
+deterministic `en_US` and machine JSON keys remain locale-neutral. Pre-definitive
+CLI man pages and exported-HTML localization gaps are tracked in
+<<section-risks-and-technical-debt>>.
+
+|Git Flow & validation gates
+|Feature work targets `develop` (never directly on `main`). Releases require
+passing strict GCC/Clang, ASan/UBSan, static analysis, hostile syntax/path,
+PTY, reproducibility, and hardening checks (`AGENTS.md`).
+|===

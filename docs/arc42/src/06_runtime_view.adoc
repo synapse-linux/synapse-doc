@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: MIT
+[[section-runtime-view]]
+== Runtime View
+
+Synapse Doc runs as a short-lived, single-threaded process with no background
+daemon or event loop except the synchronous `getch()` loop inside `tui`. The
+diagram below summarizes the architecturally significant runtime flows across
+bounded source intake, atomic offline export, and read-only Knowledge link
+rewrite planning.
+
+.Runtime View — Bounded source intake, atomic export, and CAS link rewrite planning
+image::../../c4/images/03-runtime.svg[Runtime sequence diagram showing bounded source intake with lstat/UTF-8/SHA-256, offline HTML/text export with mkstemp/fsync/link/unlink, and Knowledge read-only link rewrite planning returning exact preimages for Editor CAS execution,width=760]
+
+=== Scenario 1: Safe Document Inspection, Viewing, and TUI Reading
+
+1. `main.c` validates subcommand flags (`--input`, `--format`, `--color`,
+   `--width` in `[20, 240]`); invalid flags exit `2` with usage on stderr.
+2. `sd_document_load` resolves format (by extension or `--input`), calls
+   `sd_read_source` (verifying regular non-symlink file, `<= 8 MiB`, strict
+   UTF-8 without NUL, and `EVP_sha256`), splits lines (`<= 262,144` lines,
+   `<= 65,536` B/line), and runs the format-specific adapter.
+3. Disabled constructs (raw HTML, AsciiDoc `include::`/`++++`, reST
+   `.. include::`/`.. raw::`, remote images, unclosed code fences) append
+   `SD_BLOCK_WARNING` blocks rather than executing or fetching resources.
+4. `inspect` emits `synapse.doc.inspect/v1` (or text summary); `view` emits
+   `synapse.doc.ast/v1` or wrapped plain/ANSI text (honoring `NO_COLOR` and
+   `isatty`); `tui` pre-renders width-100 plain text and enters `ncursesw`
+   (`sd_run_tui`) with color pairs and keyboard navigation until `q` or `Esc`.
+
+=== Scenario 2: Atomic Offline Export (`export`)
+
+1. `command_export` loads `sd_document` and renders either ANSI-free 88-column
+   `text` or CSP-hardened `interactive-html` into an `open_memstream` buffer
+   bounded to `SD_OUTPUT_LIMIT` (32 MiB).
+2. `sd_publish_file` rejects any existing target (`lstat` must fail with
+   `ENOENT`), creates missing parent directories (`synapse_mkdir_p`), creates a
+   same-directory temporary file via `mkstemp`, applies `fchmod(0644)`, writes
+   all bytes in a loop handling `EINTR`, calls `fsync` + `close`, atomically
+   publishes via `link(tmp, path)` + `unlink(tmp)`, and `fsync`s the parent
+   directory.
+3. Any failure cleans up the temporary file and exits `1` without partial
+   output. On success, `command_export` hashes the rendered bytes (`EVP_sha256`)
+   and emits a `synapse.doc.export/v1` receipt without echoing the path.
+
+=== Scenario 3: Knowledge Link Inventory & CAS Rewrite Planning (`links`, `rewrite-links`)
+
+1. Synapse Knowledge invokes `synapse-doc links <file> --format json` to obtain
+   `synapse.doc.links/v1` containing `sourceSha256` and exact byte ranges.
+2. On a note rename, Knowledge computes vault-relative `newTarget` spellings
+   and writes a `synapse.doc.link-rewrite-plan/v1` JSON file, then calls
+   `synapse-doc rewrite-links <file> --plan <plan> --format json`.
+3. `sd_link_rewrite_to_json` reads the non-symlink plan (`<= 8 MiB`), parses
+   exact JSON (depth limit 64, exact 3 root keys, 1..65,536 ordered
+   non-overlapping operations with exact 7 keys each), matches `sourceSha256`
+   and every parsed link's `kind`, `startByte`, `endByte`, `heading`, `block`,
+   and `label`, rejects external or delimiter-breaking targets, and emits
+   `synapse.doc.link-rewrite/v1` with minimal target-only replacement ranges
+   and exact `before` preimages.
+4. `synapse-doc` exits without modifying `<file>`. Synapse Editor applies the
+   verified preimages across files inside its own CAS transaction.
+
+=== Scenario 4: Draft-Tolerant Semantic Presentation (`present`)
+
+1. Synapse Editor invokes `synapse-doc present <file> [--input markdown]
+   --format json`.
+2. `sd_presentation_load` verifies Markdown format, reads via `sd_read_source`,
+   strips an optional UTF-8 BOM, isolates leading YAML frontmatter (`<= 64 KiB`,
+   extracting only a simple `title`), and emits ordered body blocks with
+   half-open byte ranges and inline runs (`<= 32,768` blocks, `<= 262,144` runs).
+3. Unfinished inline syntax (e.g., unclosed `[[` or `*`) falls back to
+   `text` runs; unclosed code fences, raw HTML lines, and remote media emit
+   `generated: true` warning blocks with empty anchor ranges so Editor preview
+   stays synchronized with source offsets.

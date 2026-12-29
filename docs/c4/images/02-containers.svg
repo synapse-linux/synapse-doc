@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="545" viewBox="0 0 1020 545" role="img" aria-label="C4 Container &amp; Module View — Synapse Doc Building Blocks">
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+  .subtitle { font-size: 12px; fill: #475569; }
+  .box-title { font-size: 13px; font-weight: 700; fill: #ffffff; }
+  .box-sub { font-size: 10.5px; fill: #e2e8f0; }
+  .group-label { font-size: 11px; font-weight: 700; fill: #334155; letter-spacing: 0.4px; }
+  .edge-label { font-size: 10px; fill: #334155; }
+</style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1020" height="545" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">C4 Building Block View — Synapse Doc Modules (Level 1)</text>
+  <text x="28" y="54" class="subtitle">Single C17 executable structure (src/*.c + doc_internal.h) and linked system libraries (arc42 §5).</text>
+
+  <!-- System Boundary -->
+  <rect x="28" y="74" width="964" height="328" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="46" y="96" class="group-label">SYNAPSE-DOC EXECUTABLE (C17 · PIE · RELRO · FORTIFY_SOURCE=3)</text>
+
+  <!-- Top Center: CLI Dispatcher -->
+  <rect x="330" y="110" width="360" height="74" rx="8" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="510" y="135" text-anchor="middle" class="box-title">CLI Dispatcher (src/main.c)</text>
+  <text x="510" y="152" text-anchor="middle" class="box-sub">inspect · view · present · links · rewrite-links · tui · export</text>
+  <text x="510" y="166" text-anchor="middle" class="box-sub">Strict argv validation, exit codes 0/1/2, inspect/export receipts</text>
+
+  <!-- Four Middle Modules -->
+  <rect x="46" y="232" width="218" height="112" rx="8" fill="#1d4ed8" filter="url(#shadow)"/>
+  <text x="155" y="256" text-anchor="middle" class="box-title">AST Parser (src/parse.c)</text>
+  <text x="155" y="273" text-anchor="middle" class="box-sub">sd_read_source (lstat, UTF-8,</text>
+  <text x="155" y="287" text-anchor="middle" class="box-sub">SHA-256, &lt;= 8 MiB)</text>
+  <text x="155" y="301" text-anchor="middle" class="box-sub">Markdown / AsciiDoc / reST</text>
+  <text x="155" y="315" text-anchor="middle" class="box-sub">adapters -&gt; synapse.doc.ast/v1</text>
+  <text x="155" y="329" text-anchor="middle" class="box-sub">Disabled-feature warnings</text>
+
+  <rect x="282" y="232" width="218" height="112" rx="8" fill="#0369a1" filter="url(#shadow)"/>
+  <text x="391" y="256" text-anchor="middle" class="box-title">Links &amp; Rewrite (src/links.c)</text>
+  <text x="391" y="273" text-anchor="middle" class="box-sub">Markdown-only scanner</text>
+  <text x="391" y="287" text-anchor="middle" class="box-sub">Frontmatter, tags, wikilinks,</text>
+  <text x="391" y="301" text-anchor="middle" class="box-sub">embeds, Markdown links/images</text>
+  <text x="391" y="315" text-anchor="middle" class="box-sub">links/v1 &amp; link-rewrite/v1</text>
+  <text x="391" y="329" text-anchor="middle" class="box-sub">Code inert; fail-closed checks</text>
+
+  <rect x="518" y="232" width="218" height="112" rx="8" fill="#0369a1" filter="url(#shadow)"/>
+  <text x="627" y="256" text-anchor="middle" class="box-title">Presentation (presentation.c)</text>
+  <text x="627" y="273" text-anchor="middle" class="box-sub">Markdown-only semantic AST</text>
+  <text x="627" y="287" text-anchor="middle" class="box-sub">Frontmatter separation + title</text>
+  <text x="627" y="301" text-anchor="middle" class="box-sub">Source-ranged blocks &amp; runs</text>
+  <text x="627" y="315" text-anchor="middle" class="box-sub">synapse.doc.presentation/v1</text>
+  <text x="627" y="329" text-anchor="middle" class="box-sub">Draft-tolerant inline scanner</text>
+
+  <rect x="754" y="232" width="220" height="112" rx="8" fill="#0f766e" filter="url(#shadow)"/>
+  <text x="864" y="256" text-anchor="middle" class="box-title">Render &amp; Publish (render.c)</text>
+  <text x="864" y="273" text-anchor="middle" class="box-sub">Plain / ANSI wrapped text</text>
+  <text x="864" y="287" text-anchor="middle" class="box-sub">ncursesw interactive TUI</text>
+  <text x="864" y="301" text-anchor="middle" class="box-sub">Offline CSP HTML (TOC/search)</text>
+  <text x="864" y="315" text-anchor="middle" class="box-sub">sd_publish_file (mkstemp,</text>
+  <text x="864" y="329" text-anchor="middle" class="box-sub">fsync, link/unlink no-overwrite)</text>
+
+  <!-- Shared Internal Header Banner -->
+  <rect x="46" y="362" width="928" height="26" rx="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="510" y="379" text-anchor="middle" class="group-label">SHARED BOUNDS &amp; TYPES (src/doc_internal.h): 8 MiB input · 32 MiB output · 32,768 blocks · 65,536 links · 262,144 runs · 64 KiB frontmatter</text>
+
+  <!-- Linked Libraries Row -->
+  <rect x="46" y="424" width="218" height="72" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="155" y="450" text-anchor="middle" class="box-title">libsynapse-core</text>
+  <text x="155" y="467" text-anchor="middle" class="box-sub">synapse_read_file, synapse_mkdir_p,</text>
+  <text x="155" y="481" text-anchor="middle" class="box-sub">synapse_json_string, trim/casecmp</text>
+
+  <rect x="282" y="424" width="218" height="72" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="391" y="450" text-anchor="middle" class="box-title">OpenSSL libcrypto</text>
+  <text x="391" y="467" text-anchor="middle" class="box-sub">EVP_sha256() source and</text>
+  <text x="391" y="481" text-anchor="middle" class="box-sub">exported artifact digests</text>
+
+  <rect x="518" y="424" width="218" height="72" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="627" y="450" text-anchor="middle" class="box-title">json-c</text>
+  <text x="627" y="467" text-anchor="middle" class="box-sub">Exact JSON plan parsing (depth 64)</text>
+  <text x="627" y="481" text-anchor="middle" class="box-sub">&amp; AST/links/presentation encoding</text>
+
+  <rect x="754" y="424" width="220" height="72" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="864" y="450" text-anchor="middle" class="box-title">ncursesw</text>
+  <text x="864" y="467" text-anchor="middle" class="box-sub">Wide-char UTF-8 terminal UI</text>
+  <text x="864" y="481" text-anchor="middle" class="box-sub">(no Wayland / X11 dependency)</text>
+
+  <!-- Dispatcher arrows -->
+  <line x1="395" y1="184" x2="175" y2="230" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <line x1="465" y1="184" x2="405" y2="230" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <line x1="555" y1="184" x2="615" y2="230" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <line x1="625" y1="184" x2="845" y2="230" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+
+  <!-- Shared sd_read_source reuse arrows -->
+  <line x1="282" y1="288" x2="266" y2="288" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <path d="M 555 232 C 520 202, 240 202, 215 230" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <rect x="332" y="198" width="128" height="14" rx="3" fill="#f8fafc"/>
+  <text x="396" y="208" text-anchor="middle" class="edge-label">reuses sd_read_source</text>
+
+  <!-- Library dependency arrows -->
+  <line x1="155" y1="388" x2="155" y2="422" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="391" y1="388" x2="391" y2="422" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="627" y1="388" x2="627" y2="422" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="864" y1="388" x2="864" y2="422" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <text x="28" y="524" class="subtitle">Note: Markdown links/v1, link-rewrite/v1, and presentation/v1 are sibling read-only projections that never alter synapse.doc.ast/v1.</text>
+</svg>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="500" viewBox="0 0 1010 500" role="img" aria-label="Deployment View — Linux Console, Desktop Integration, and Offline Artifact Consumer">
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+  .subtitle { font-size: 12px; fill: #475569; }
+  .box-title { font-size: 13px; font-weight: 700; fill: #ffffff; }
+  .box-sub { font-size: 10.5px; fill: #e2e8f0; }
+  .box-dark-title { font-size: 13px; font-weight: 700; fill: #0f172a; }
+  .box-dark-sub { font-size: 10.5px; fill: #334155; }
+  .lane { font-size: 12px; font-weight: 700; fill: #0f172a; }
+</style>
+
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1010" height="500" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">Deployment View — Runtime Environments &amp; Package Layout</text>
+  <text x="28" y="54" class="subtitle">Target Linux execution environments, installed filesystem layout, and offline viewer boundary (arc42 §7).</text>
+
+  <!-- Node 1: Headless / TTY / SSH / Recovery -->
+  <rect x="30" y="80" width="300" height="320" rx="10" fill="#f8fafc" stroke="#1f6fb2" stroke-width="1.8"/>
+  <text x="46" y="104" class="lane">Linux TTY / SSH / Recovery</text>
+  <text x="46" y="120" class="subtitle">x86-64-baseline · zero GUI dependencies</text>
+
+  <rect x="46" y="138" width="268" height="68" rx="8" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="180" y="162" text-anchor="middle" class="box-title">/usr/bin/synapse-doc</text>
+  <text x="180" y="179" text-anchor="middle" class="box-sub">Hardened PIE ELF (RELRO, NOW,</text>
+  <text x="180" y="193" text-anchor="middle" class="box-sub">FORTIFY_SOURCE=3, stack protector)</text>
+
+  <rect x="46" y="220" width="268" height="68" rx="8" fill="#0369a1" filter="url(#shadow)"/>
+  <text x="180" y="244" text-anchor="middle" class="box-title">Shared Runtime Libraries</text>
+  <text x="180" y="261" text-anchor="middle" class="box-sub">libsynapse-core · json-c</text>
+  <text x="180" y="275" text-anchor="middle" class="box-sub">OpenSSL libcrypto · ncursesw</text>
+
+  <rect x="46" y="302" width="268" height="78" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="180" y="326" text-anchor="middle" class="box-title">Direct Console Surfaces</text>
+  <text x="180" y="343" text-anchor="middle" class="box-sub">inspect / view (ANSI or NO_COLOR)</text>
+  <text x="180" y="357" text-anchor="middle" class="box-sub">tui (ncursesw) · JSON stdout pipes</text>
+  <text x="180" y="371" text-anchor="middle" class="box-sub">Operates without Wayland or X11</text>
+
+  <!-- Node 2: Synapse Linux Desktop Host -->
+  <rect x="355" y="80" width="300" height="320" rx="10" fill="#f8fafc" stroke="#0369a1" stroke-width="1.8"/>
+  <text x="371" y="104" class="lane">Synapse Linux Desktop Host</text>
+  <text x="371" y="120" class="subtitle">Desktop entry &amp; sibling app delegation</text>
+
+  <rect x="371" y="138" width="268" height="68" rx="8" fill="#0369a1" filter="url(#shadow)"/>
+  <text x="505" y="162" text-anchor="middle" class="box-title">org.synapse.Doc.desktop</text>
+  <text x="505" y="179" text-anchor="middle" class="box-sub">/usr/share/applications/ · Terminal=true</text>
+  <text x="505" y="193" text-anchor="middle" class="box-sub">Exec=synapse-doc tui %f (md/adoc/rst)</text>
+
+  <rect x="371" y="220" width="268" height="68" rx="8" fill="#0f766e" filter="url(#shadow)"/>
+  <text x="505" y="244" text-anchor="middle" class="box-title">Sibling Direct-Argv Callers</text>
+  <text x="505" y="261" text-anchor="middle" class="box-sub">Synapse Files (MIME open)</text>
+  <text x="505" y="275" text-anchor="middle" class="box-sub">Knowledge &amp; Editor (JSON contracts)</text>
+
+  <rect x="371" y="302" width="268" height="78" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="505" y="326" text-anchor="middle" class="box-title">Package Docs &amp; License</text>
+  <text x="505" y="343" text-anchor="middle" class="box-sub">/usr/share/doc/synapse-doc/</text>
+  <text x="505" y="357" text-anchor="middle" class="box-sub">(README, CHANGELOG, architecture,</text>
+  <text x="505" y="371" text-anchor="middle" class="box-sub">json-contracts) &amp; licenses/MIT</text>
+
+  <!-- Node 3: Offline Artifact Viewer -->
+  <rect x="680" y="80" width="300" height="320" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="696" y="104" class="lane">Offline Artifact Consumer</text>
+  <text x="696" y="120" class="subtitle">Derived static HTML or plain text file</text>
+
+  <rect x="696" y="138" width="268" height="68" rx="8" fill="#0f766e" filter="url(#shadow)"/>
+  <text x="830" y="162" text-anchor="middle" class="box-title">Interactive HTML Artifact</text>
+  <text x="830" y="179" text-anchor="middle" class="box-sub">Single self-contained UTF-8 file</text>
+  <text x="830" y="193" text-anchor="middle" class="box-sub">Inline CSS, TOC, search JS (&lt;= 32 MiB)</text>
+
+  <rect x="696" y="220" width="268" height="68" rx="8" fill="#64748b" filter="url(#shadow)"/>
+  <text x="830" y="244" text-anchor="middle" class="box-title">Strict CSP Sandbox</text>
+  <text x="830" y="261" text-anchor="middle" class="box-sub">default-src 'none'; connect-src 'none'</text>
+  <text x="830" y="275" text-anchor="middle" class="box-sub">object-src 'none'; form-action 'none'</text>
+
+  <rect x="696" y="302" width="268" height="78" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="830" y="326" text-anchor="middle" class="box-title">Plain Text Export</text>
+  <text x="830" y="343" text-anchor="middle" class="box-sub">ANSI-free 88-column wrapped UTF-8</text>
+  <text x="830" y="357" text-anchor="middle" class="box-sub">Verified via export/v1 SHA-256</text>
+  <text x="830" y="371" text-anchor="middle" class="box-sub">Published atomically (mode 0644)</text>
+
+  <!-- Security & Isolation Banner -->
+  <rect x="30" y="420" width="950" height="58" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="48" y="444" class="box-dark-title">Process &amp; Network Isolation Boundary</text>
+  <text x="48" y="463" class="box-dark-sub">Synapse Doc runs as a short-lived unprivileged process with no daemon, no open sockets, no shell spawning, and no remote fetches.</text>
+</svg>

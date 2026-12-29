@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MIT
+[[section-risks-and-technical-debt]]
+== Risks and Technical Debt
+
+[cols="1,2,1,1,1,4,2",options="header"]
+|===
+|# |Item |Type |Impact |Priority |Mitigation / Planned Direction |Reference
+
+|1
+|Exported `interactive-html` embeds 2-locale (`en-US`/`it-IT`) JS dictionary
+|Debt
+|Medium
+|Medium
+|`sd_render_interactive_html` (`src/render.c`) selects `en-US` or `it-IT` from
+`navigator.language` via hardcoded dictionary `M`, rather than deterministic
+`en_US` or the 64 pinned CachyOS release locales defined by workspace
+`LOCALIZATION-POLICY.md`. Align exported viewer UI either to deterministic
+`en_US` or to the pinned 64-locale catalog policy before release graduation.
+|`src/render.c` (`sd_render_interactive_html`)
+
+|2
+|`org.synapse.Doc.desktop` ships 2-locale (`en` + `[it]`) metadata
+|Debt
+|Low
+|Low
+|Desktop entry currently localizes `GenericName`, `Comment`, and `Keywords`
+only for Italian (`[it]`) alongside default English. Expand to the pinned
+release locale set when desktop localization packaging is automated.
+|`data/org.synapse.Doc.desktop`
+
+|3
+|Intentional Alpha markup subset boundaries
+|Risk
+|Medium
+|Medium
+|Markdown tables, task lists, nested inline emphasis, complex YAML values, and
+full CommonMark/GFM, Asciidoctor, and Docutils semantics are intentionally
+excluded. Documented explicitly across README, manual, and `--help` so callers
+never assume full format parity; deeper native parsers or canonical adapters
+belong to a separate compatibility phase.
+|link:../../adr/0001-bounded-safe-markup-subset.md[ADR-0001]
+
+|4
+|Pre-definitive CLI lacks localized man pages
+|Debt
+|Low
+|Medium
+|Workspace localization policy requires man pages for every pinned GUI locale
+once a CLI is declared definitive. `synapse-doc` is currently `0.1.0-alpha.3`;
+freeze CLI flags and generate/translate man pages before definitive CLI
+declaration.
+|link:../../../AGENTS.md[AGENTS.md]
+
+|5
+|Image placeholder fallback without inline Sixel rendering
+|Debt
+|Low
+|Low
+|Images render as semantic alt-text + target placeholders (`▣ ...`). Bounded,
+local-only Sixel decoding is deferred to a separate bounded media phase so
+untrusted image decoders are not pulled into Alpha 1–3.
+|link:../../../AGENTS.md[AGENTS.md]
+
+|6
+|Subprocess invocation overhead for high-frequency Editor live preview
+|Risk
+|Medium
+|Low
+|Consumers currently invoke `synapse-doc present` as a short-lived process per
+update. Retain CLI JSON isolation until live Editor latency telemetry proves an
+in-process C parsing ABI is necessary.
+|link:../../adr/0004-c17-console-first-libsynapse-core.md[ADR-0004]
+
+|7
+|Three independent Markdown scanners (`parse.c`, `links.c`, `presentation.c`)
+|Debt
+|Medium
+|Medium
+|AST reading, link inventory, and semantic presentation each implement
+specialized Markdown line/inline scanners. Mitigated by shared `sd_read_source`,
+strict fixture tests, and 300-case randomized property testing; consolidate
+shared fence/frontmatter helpers if divergence grows.
+|link:../../adr/0002-sibling-readonly-markdown-contracts.md[ADR-0002]
+
+|8
+|`lstat` followed by path-based read in `sd_read_source`
+|Risk
+|Low
+|Low
+|`sd_read_source` validates regular non-symlink status with `lstat` before
+`synapse_read_file(path, ...)`. In a hostile local directory with concurrent
+writers, a narrow TOCTOU window exists on input reads (export publication is
+already race-safe because `link(tmp, path)` fails atomically with `EEXIST`).
+Tighten with `O_NOFOLLOW` + `fstat` descriptor-based reading in `libsynapse-core`
+when available.
+|`src/parse.c` (`sd_read_source`)
+|===

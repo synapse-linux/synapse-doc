@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="540" viewBox="0 0 1010 540" role="img" aria-label="Runtime View — Safe Read, Atomic Export, and CAS Link Rewrite Planning">
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+  .subtitle { font-size: 12px; fill: #475569; }
+  .box-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+  .edge-label { font-size: 10px; fill: #334155; }
+  .badge { font-size: 9.5px; font-weight: 600; fill: #1e293b; }
+</style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="540" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">Runtime View — Safe Intake, Atomic Export &amp; CAS Rewrite Planning</text>
+  <text x="28" y="54" class="subtitle">Architecturally significant paths across CLI, parser/scanners, renderer, and POSIX filesystem (arc42 §6).</text>
+
+  <!-- Lifelines -->
+  <rect x="30" y="76" width="160" height="34" rx="6" fill="#0f4c81"/>
+  <text x="110" y="97" text-anchor="middle" class="box-title">Caller / Knowledge</text>
+  <line x1="110" y1="110" x2="110" y2="508" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <rect x="235" y="76" width="160" height="34" rx="6" fill="#0f4c81"/>
+  <text x="315" y="97" text-anchor="middle" class="box-title">CLI (src/main.c)</text>
+  <line x1="315" y1="110" x2="315" y2="508" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <rect x="440" y="76" width="170" height="34" rx="6" fill="#0f4c81"/>
+  <text x="525" y="97" text-anchor="middle" class="box-title">Parse / Links / Present</text>
+  <line x1="525" y1="110" x2="525" y2="508" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <rect x="650" y="76" width="150" height="34" rx="6" fill="#0f4c81"/>
+  <text x="725" y="97" text-anchor="middle" class="box-title">Render / Publish</text>
+  <line x1="725" y1="110" x2="725" y2="508" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <rect x="830" y="76" width="150" height="34" rx="6" fill="#475569"/>
+  <text x="905" y="97" text-anchor="middle" class="box-title">POSIX Filesystem</text>
+  <line x1="905" y1="110" x2="905" y2="508" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- Phase 1: Bounded Source Intake -->
+  <rect x="42" y="124" width="926" height="82" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+  <text x="54" y="140" class="badge">1. BOUNDED SOURCE INTAKE (ALL COMMANDS)</text>
+
+  <line x1="110" y1="158" x2="313" y2="158" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#arrow-blue)"/>
+  <rect x="130" y="143" width="164" height="13" rx="3" fill="#ffffff"/>
+  <text x="212" y="153" text-anchor="middle" class="edge-label">argv command + path + flags</text>
+
+  <line x1="315" y1="176" x2="523" y2="176" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#arrow-blue)"/>
+  <rect x="342" y="161" width="156" height="13" rx="3" fill="#ffffff"/>
+  <text x="420" y="171" text-anchor="middle" class="edge-label">sd_read_source(&lt;= 8 MiB)</text>
+
+  <line x1="525" y1="194" x2="903" y2="194" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#arrow-blue)"/>
+  <rect x="590" y="179" width="248" height="13" rx="3" fill="#ffffff"/>
+  <text x="714" y="189" text-anchor="middle" class="edge-label">lstat regular non-symlink -&gt; read -&gt; UTF-8/NUL + SHA-256</text>
+
+  <!-- Phase 2: Atomic Offline Export -->
+  <rect x="42" y="218" width="926" height="114" rx="6" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1"/>
+  <text x="54" y="234" class="badge">2. OFFLINE ARTIFACT EXPORT (export --artifact interactive-html|text --output FILE)</text>
+
+  <line x1="525" y1="252" x2="317" y2="252" stroke="#15803d" stroke-width="1.7" marker-end="url(#arrow-green)"/>
+  <rect x="336" y="237" width="168" height="13" rx="3" fill="#ffffff"/>
+  <text x="420" y="247" text-anchor="middle" class="edge-label">bounded sd_document AST</text>
+
+  <line x1="315" y1="272" x2="723" y2="272" stroke="#15803d" stroke-width="1.7" marker-end="url(#arrow-green)"/>
+  <rect x="420" y="257" width="198" height="13" rx="3" fill="#ffffff"/>
+  <text x="519" y="267" text-anchor="middle" class="edge-label">escape HTML + CSP (&lt;= 32 MiB)</text>
+
+  <line x1="725" y1="294" x2="903" y2="294" stroke="#15803d" stroke-width="1.7" marker-end="url(#arrow-green)"/>
+  <rect x="735" y="279" width="160" height="13" rx="3" fill="#ffffff"/>
+  <text x="815" y="289" text-anchor="middle" class="edge-label">lstat ENOENT + mkstemp + fsync</text>
+
+  <line x1="725" y1="316" x2="903" y2="316" stroke="#15803d" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#arrow-green)"/>
+  <rect x="733" y="301" width="164" height="13" rx="3" fill="#ffffff"/>
+  <text x="815" y="311" text-anchor="middle" class="edge-label">link(tmp, out) + unlink + dir fsync</text>
+
+  <line x1="315" y1="324" x2="112" y2="324" stroke="#15803d" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#arrow-green)"/>
+  <rect x="128" y="309" width="170" height="13" rx="3" fill="#ffffff"/>
+  <text x="213" y="319" text-anchor="middle" class="edge-label">export/v1 receipt (sha256, bytes)</text>
+
+  <!-- Phase 3: Read-Only Link Rewrite Planning -->
+  <rect x="42" y="344" width="926" height="106" rx="6" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+  <text x="54" y="360" class="badge">3. KNOWLEDGE READ-ONLY REWRITE PLANNING (rewrite-links INPUT --plan PLAN)</text>
+
+  <line x1="525" y1="378" x2="903" y2="378" stroke="#b45309" stroke-width="1.7" marker-end="url(#arrow-amber)"/>
+  <rect x="598" y="363" width="232" height="13" rx="3" fill="#ffffff"/>
+  <text x="714" y="373" text-anchor="middle" class="edge-label">read exact plan JSON (non-symlink &lt;= 8 MiB)</text>
+
+  <rect x="448" y="388" width="154" height="24" rx="4" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="525" y="404" text-anchor="middle" class="badge">verify SHA-256 + link match</text>
+
+  <line x1="525" y1="428" x2="317" y2="428" stroke="#b45309" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#arrow-amber)"/>
+  <rect x="334" y="413" width="172" height="13" rx="3" fill="#ffffff"/>
+  <text x="420" y="423" text-anchor="middle" class="edge-label">exact target ranges + preimages</text>
+
+  <line x1="315" y1="440" x2="112" y2="440" stroke="#b45309" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#arrow-amber)"/>
+  <rect x="118" y="425" width="188" height="13" rx="3" fill="#ffffff"/>
+  <text x="212" y="435" text-anchor="middle" class="edge-label">link-rewrite/v1 (Editor executes CAS)</text>
+
+  <!-- Phase 4: Fail-Closed Errors -->
+  <rect x="42" y="462" width="926" height="44" rx="6" fill="#fef2f2" stroke="#fecaca" stroke-width="1"/>
+  <text x="54" y="478" class="badge">4. FAIL-CLOSED BOUNDARY</text>
+  <text x="54" y="495" class="edge-label">Symlinks, invalid UTF-8/NUL, size/count bounds, stale plan SHA-256, unsafe targets, or existing export paths exit 1 (CLI misuse exits 2) with zero partial writes.</text>
+
+  <text x="28" y="526" class="subtitle">Note: present follows Phase 1 and emits synapse.doc.presentation/v1; tui renders Phase 1 AST into ncursesw without network or GUI.</text>
+</svg>

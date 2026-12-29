@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MIT
+[[section-design-decisions]]
+== Architecture Decisions
+
+Each architectural decision is maintained in a single canonical file under
+`docs/adr/`. Decision rationales are not duplicated across chapters.
+
+[cols="1,5,2,2",options="header"]
+|===
+|ADR |Title |Status |Date / Supersedes
+
+|link:../../adr/0001-bounded-safe-markup-subset.md[ADR-0001]
+|Bounded Safe Markup Subset and Explicit Disabled-Feature Warnings
+|Accepted
+|2026-08-26
+
+|link:../../adr/0002-sibling-readonly-markdown-contracts.md[ADR-0002]
+|Sibling Read-Only Markdown Contracts Decoupled from Reader AST
+|Accepted
+|2026-08-29
+
+|link:../../adr/0003-atomic-no-overwrite-offline-export.md[ADR-0003]
+|Self-Contained Offline Export with Atomic No-Overwrite Publication
+|Accepted
+|2026-08-26
+
+|link:../../adr/0004-c17-console-first-libsynapse-core.md[ADR-0004]
+|Console-First C17 Single-Binary Architecture on `libsynapse-core`
+|Accepted
+|2026-08-26
+|===

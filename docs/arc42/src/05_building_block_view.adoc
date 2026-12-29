@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: MIT
+[[section-building-block-view]]
+== Building Block View
+
+=== Level 1 — Whitebox Overall System
+
+Synapse Doc compiles five C17 translation units and one shared internal header
+into a single executable (`build/synapse-doc`, installed to
+`/usr/bin/synapse-doc`) dynamically linked against four runtime libraries.
+
+.C4 Building Block View — Synapse Doc internal modules and linked libraries
+image::../../c4/images/02-containers.svg[C4 Building Block diagram showing CLI Dispatcher, Multi-Format AST Parser, Markdown Links & Rewrite Engine, Markdown Semantic Presentation Engine, Renderer/TUI/Atomic Publisher, doc_internal.h shared bounds, and linked libraries libsynapse-core, OpenSSL libcrypto, json-c, ncursesw,width=760]
+
+[cols="2,4,3",options="header"]
+|===
+|Building Block |Responsibility |Key Interfaces / Outputs
+
+|`src/main.c` +
+CLI Dispatcher
+|Parses `--version`, `--help`/`-h`, and all 7 subcommands (`inspect`, `view`,
+`present`, `links`, `rewrite-links`, `tui`, `export`), enforces CLI option
+validity, formats `inspect/v1` and `export/v1` receipts, and maps exit codes
+(`0`, `1`, `2`).
+|POSIX `argv`, stdout/stderr, `synapse.doc.inspect/v1`, `synapse.doc.export/v1`
+
+|`src/parse.c` +
+Multi-Format AST Parser
+|Implements `sd_read_source` (regular non-symlink `lstat`, <= 8 MiB read via
+`synapse_read_file`, strict UTF-8 / no-NUL check, `EVP_sha256`), line
+splitting, extension/`--input` detection, Markdown/AsciiDoc/reST safe profile
+adapters, and AST serialization.
+|`sd_read_source`, `sd_document_load`, `sd_document_to_json`
+(`synapse.doc.ast/v1`), `sd_sha256_hex`
+
+|`src/links.c` +
+Markdown Link & Rewrite Engine
+|Scans Markdown frontmatter (`title`, `alias`/`aliases`, `tag`/`tags`),
+inline tags, wikilinks, embeds, and Markdown links/images (including angle-
+enclosed destinations with optional titles) while ignoring code spans/fences;
+validates `link-rewrite-plan/v1` and computes minimal target-only replacement
+ranges and preimages.
+|`sd_link_index_load`, `sd_link_index_to_json` (`synapse.doc.links/v1`),
+`sd_link_rewrite_to_json` (`synapse.doc.link-rewrite/v1`)
+
+|`src/presentation.c` +
+Markdown Semantic Presentation Engine
+|Separates leading YAML frontmatter (`<= 64 KiB`, exposing `present`, byte
+range, and simple `title`) from body blocks and scans 9 typed inline run kinds
+(`text`, `emphasis`, `strong`, `code`, `link`, `wikilink`, `embed`, `image`,
+`tag`), treating incomplete inline markup as inert text and generating empty-
+range warnings for raw HTML, unclosed fences, and remote media.
+|`sd_presentation_load`, `sd_presentation_to_json`
+(`synapse.doc.presentation/v1`)
+
+|`src/render.c` +
+Renderer, TUI & Atomic Publisher
+|Renders wrapped plain/ANSI terminal output (20–240 columns), runs the
+`ncursesw` interactive reader (`sd_run_tui`), generates CSP-hardened
+self-contained offline HTML (`sd_render_interactive_html`), and atomically
+publishes files without overwrite (`sd_publish_file`).
+|`sd_render_terminal`, `sd_render_interactive_html`, `sd_run_tui`,
+`sd_publish_file`
+
+|`src/doc_internal.h` +
+Shared Bounds & Types
+|Centralizes all compile-time resource limits (`SD_INPUT_LIMIT` through
+`SD_REWRITE_PLAN_LIMIT`), internal structs, and cross-module function
+prototypes.
+|Internal C17 header shared by all 5 `.c` units
+|===
+
+=== Level 2 — Four Sibling Read-Only Pipelines
+
+Every subcommand enters through `sd_read_source` (`src/parse.c`) and branches
+into one of four mutually independent projections:
+
+1. **Multi-Format Block AST (`parse.c`):** Used by `inspect`, `view`, `tui`,
+   and `export`. Supports Markdown, AsciiDoc, and reStructuredText and outputs
+   `synapse.doc.ast/v1` (or rendered views derived from `sd_document`).
+2. **Markdown Link Inventory (`links.c`):** Used by `links`. Fail-closed on
+   unclosed fences, unclosed wikilinks, or unsupported complex relevant YAML
+   values so Synapse Knowledge never indexes a silently truncated graph.
+3. **Markdown Link Rewrite Planner (`links.c`):** Used by `rewrite-links`.
+   Reuses `sd_link_index_load` on the source document, parses the exact
+   3-key plan file via `json_tokener_new_ex(64)`, verifies `sourceSha256` and
+   all 7 fields per operation, rejects external/unsafe/unchanged targets, and
+   auto-encloses Markdown targets containing spaces or parentheses in `<...>`.
+4. **Markdown Semantic Presentation (`presentation.c`):** Used by `present`.
+   Tolerant of unfinished inline delimiters (e.g., `[[incomplete` or
+   `*unfinished`) so unsaved editor drafts remain previewable while preserving
+   exact UTF-8 half-open byte ranges (`startByte`, `endByte`, `textStartByte`,
+   `textEndByte`).

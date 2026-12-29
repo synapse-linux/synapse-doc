@@ -1,70 +1,102 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Synapse Doc
 
-Console-first document reader for Markdown, AsciiDoc and reStructuredText.
-Synapse Doc parses bounded UTF-8 documents into a typed AST and presents them as
-plain/ANSI terminal text, an ncurses reader, JSON, or a self-contained offline
-interactive HTML artifact.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Version: 0.1.0-alpha.3](https://img.shields.io/badge/version-0.1.0--alpha.3-orange)](CHANGELOG.md)
+[![Language: C17](https://img.shields.io/badge/language-C17-informational)](Makefile)
 
-```bash
+Console-first C17 document reader and read-only Markdown contract engine for
+Markdown, AsciiDoc, and reStructuredText. Built against `libsynapse-core`,
+`synapse-doc` parses bounded UTF-8 inputs into versioned JSON contracts, renders
+terminal and `ncursesw` views without a graphical session, and exports
+self-contained offline HTML or plain text artifacts. Currently in alpha
+(`0.1.0-alpha.3`) on Linux (`x86-64-baseline`).
+
+## Features
+
+- **Safe bounded multi-format reader (`synapse.doc.ast/v1`)** — parses Markdown,
+  AsciiDoc, and reStructuredText subsets into typed blocks while disabling raw
+  HTML, passthrough, includes, extensions, and remote image fetching with
+  explicit warning blocks.
+- **Terminal inspection and viewing (`inspect`, `view`)** — prints document
+  summaries, wrapped plain/ANSI terminal output (`--color`, `--width`,
+  `NO_COLOR`), or exact-major JSON (`synapse.doc.inspect/v1`,
+  `synapse.doc.ast/v1`).
+- **Interactive terminal reader (`tui`)** — `ncursesw` full-screen reader with
+  line/page scrolling and `Home`/`End` navigation that works over SSH, on a
+  console TTY, and in Recovery without Wayland or X11.
+- **Self-contained offline export (`export`)** — generates deterministic
+  `interactive-html` (with strict CSP, table of contents, and client-side
+  search) or `text` artifacts via atomic, no-overwrite file publication and
+  returns a `synapse.doc.export/v1` receipt.
+- **Markdown knowledge inventory (`links`)** — extracts bounded, source-ranged
+  frontmatter metadata, inline/frontmatter tags, wikilinks, embeds, Markdown
+  links, and images into `synapse.doc.links/v1` while keeping fenced and inline
+  code inert.
+- **Read-only link rewrite planning (`rewrite-links`)** — validates
+  `synapse.doc.link-rewrite-plan/v1` against the source SHA-256 and parser
+  output, emitting exact target preimage/replacement byte ranges
+  (`synapse.doc.link-rewrite/v1`) without mutating source files.
+- **Markdown semantic presentation (`present`)** — emits
+  `synapse.doc.presentation/v1` with frontmatter separated from visual body
+  blocks and source-ranged inline runs, tolerating incomplete inline syntax for
+  live editor previews.
+
+## Quick Start
+
+### Prerequisites
+
+- Linux toolchain with C17 compiler (`cc`), `make`, and `pkg-config`
+- Runtime/development libraries: `libsynapse-core`, `json-c`, OpenSSL
+  `libcrypto`, and `ncursesw`
+- `python3` (for the automated test suite)
+
+### Build and Test
+
+```sh
+make
+make test
+```
+
+If `libsynapse-core` is staged outside system library paths, pass
+`CORE_ROOT=/path/to/stage` to `make` and `make test`.
+
+### Common Commands
+
+```sh
+# Inspect summary metadata or view normalized AST / terminal text
 synapse-doc inspect README.md --format json
+synapse-doc view README.adoc --width 88
+
+# Open the interactive ncursesw reader
+synapse-doc tui architecture.rst
+
+# Export a self-contained offline HTML artifact (fails closed if output exists)
+synapse-doc export README.md --artifact interactive-html --output README.html --format json
+
+# Markdown-only Knowledge & Editor read-only contracts
 synapse-doc links notes/home.md --format json
 synapse-doc rewrite-links notes/home.md --plan rewrite.json --format json
 synapse-doc present notes/home.md --format json
-synapse-doc view README.adoc
-synapse-doc tui architecture.rst
-synapse-doc export README.md --artifact interactive-html --output README.html
 ```
 
-The TUI supports scrolling, paging and Home/End without Wayland. The HTML export
-provides a table of contents, localized search controls and responsive layout.
-All document strings are escaped; model content never becomes raw HTML or
-JavaScript.
+## Documentation
 
-The Markdown-only `links` command extracts a bounded source-ranged knowledge
-inventory without changing the reader AST. It recognizes frontmatter title,
-aliases and tags; inline tags; standard Markdown links and images; and
-Obsidian-compatible wikilinks, embeds, heading references and block references.
-Fenced and inline code are inert. Complex relevant YAML values, incomplete
-fences and incomplete wikilinks fail explicitly rather than producing an
-apparently complete index. A truncated ordinary Markdown link or image is inert
-text because it cannot create a resolved knowledge edge.
+- **[User Manual](docs/usermanual/index.adoc)** — CLI reference, `ncursesw` TUI
+  keybindings, safe-subset behavior, desktop integration, and troubleshooting.
+- **[Architecture Documentation (arc42)](docs/arc42/arc42-template.adoc)** —
+  system context, C4 views, building blocks, runtime/deployment views, ADRs,
+  quality scenarios, technical risks, and appendices indexing
+  [architecture.md](docs/architecture.md),
+  [json-contracts.md](docs/json-contracts.md), and [CHANGELOG.md](CHANGELOG.md).
 
-`rewrite-links` is a read-only semantic planning command. It accepts exact
-`links/v1` occurrence ranges, expected kind/heading/block/label values and a new
-note target. The same parser must match every occurrence and the source hash
-before it emits target-only replacement ranges with exact preimages. Labels,
-fragments, Markdown titles, surrounding syntax and all unrelated bytes remain
-unchanged. Targets that cannot be represented without changing resolution
-semantics fail closed. The command never writes the source; Synapse Editor owns
-the later multi-file transaction.
+## Contributing
 
-The Markdown-only `present` command produces a separate bounded semantic
-presentation contract. Leading frontmatter is excluded from visual blocks and a
-simple title is exposed as metadata. Body blocks retain half-open source ranges
-and contain source-ranged inline runs for text, emphasis, strong text, inline
-code, Markdown links, wikilinks, embeds, images and tags. Fenced and inline code
-remain opaque. Unsupported or incomplete inline syntax is inert text so an
-in-progress Editor preview does not fail merely because a closing marker has not
-yet been typed. Raw HTML is always text; links and media are identities only and
-never trigger resource loading.
+Follow the repository engineering and safety contract in [AGENTS.md](AGENTS.md).
+All changes must pass strict compiler warnings, sanitizers, hostile-input tests,
+and `make test`.
 
-## Alpha 1 reader profiles
+## License
 
-Implemented common safe structures:
-
-- Markdown headings, paragraphs, lists, quotes, fenced code, rules and images;
-- AsciiDoc headings, paragraphs, lists, source blocks, admonitions and images;
-- reStructuredText underlined headings, paragraphs, lists, code directives,
-  admonitions, quotes and images.
-
-Security-sensitive features are intentionally disabled and reported as warning
-blocks: raw HTML/passthrough, includes, arbitrary directives/extensions and
-remote image loading. Images currently render as a semantic placeholder with alt
-text and target. Bounded local Sixel rendering is planned separately.
-
-This alpha does not claim full CommonMark/GFM, Obsidian, YAML, Asciidoctor or
-Docutils semantic compatibility. Nested inline emphasis, tables, task lists and
-arbitrary YAML values remain outside the semantic presentation profile.
-Knowledge-link inventory and semantic presentation are explicit safe profiles,
-not claims of complete Obsidian vault resolution. Maintained canonical adapters
-or deeper native parsers remain a separate compatibility phase.
+First-party Synapse Doc source code is licensed under the MIT License. See
+[LICENSE](LICENSE).

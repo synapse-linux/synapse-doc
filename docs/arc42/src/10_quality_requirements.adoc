@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: MIT
+[[section-quality-scenarios]]
+== Quality Requirements
+
+=== Quality Tree
+
+Aligned with **ISO/IEC 25010**, Synapse Doc prioritizes security, functional
+integrity, resource-bounded reliability, and console portability:
+
+[source,text]
+----
+Synapse Doc Quality (ISO/IEC 25010)
+├── Security
+│   ├── Input Hygiene (regular non-symlink UTF-8, no NUL, no shell exec)
+│   ├── Markup Containment (disabled raw HTML, includes, directives, remote fetches)
+│   └── Derived Artifact Isolation (HTML entity escaping + strict offline CSP)
+├── Functional Suitability & Integrity
+│   ├── Exact-Major JSON Contracts (synapse.doc.*/v1 key & type stability)
+│   ├── Byte-Exact UTF-8 Ranges (links/v1, link-rewrite/v1, presentation/v1)
+│   └── Read-Only Rewrite Safety (SHA-256 + live re-parse + preimage verification)
+├── Reliability & Performance Efficiency
+│   ├── Hard Compile-Time Bounds (8 MiB in, 32 MiB out, block/link/run caps)
+│   ├── Atomic No-Overwrite Publish (ENOENT + mkstemp + fsync + link/unlink)
+│   └── Draft Tolerance (present treats unfinished inline markup as inert text)
+└── Portability & Compatibility
+    ├── Console-First Runtime (TTY, SSH, Recovery; zero Wayland/X11 dependency)
+    ├── Locale-Invariant Machine Output (identical bytes across LC_ALL values)
+    └── Hardened Reproducible Build (x86-64-baseline, PIE, RELRO, prefix maps)
+----
+
+=== Quality Scenarios
+
+[cols="2,3,3,3",options="header"]
+|===
+|Category |Stimulus & Environment |Expected Response |Measure
+
+|Security (Hostile Input & Paths)
+|Caller supplies invalid UTF-8, NUL bytes, symlink input/plan, > 8 MiB file,
+> 65,536-byte line, or filename `document;touch PWNED.md`.
+|Hostile files fail closed with exit `1`; shell-metacharacter filename parses
+normally with zero shell execution or side-effect files.
+|100% pass in `tests/run.sh` hostile input loop and `PWNED` non-existence
+assertion.
+
+|Security (XSS & Offline CSP)
+|Markdown/reST input contains `<img src=x onerror=alert(1)>` or
+`.. raw:: html` `<script>` and is exported to `interactive-html`.
+|Payload is escaped (`&lt;img ...&gt;`), warning block emitted, CSP blocks
+external loads, and output contains no `fetch(`, `XMLHttpRequest`, `eval(`,
+`<script src=`, or `https://`.
+|`tests/run.sh` HTML security assertions + `node --check` on extracted inline
+JS pass; 0 unescaped HTML tags.
+
+|Functional Integrity (Byte Ranges)
+|300 deterministic pseudo-random Markdown documents (BOM, CRLF, multi-byte
+UTF-8, frontmatter, inline runs, unfinished markup) passed to `present`.
+|Every block and run offset lands on a valid UTF-8 codepoint boundary, stays
+monotonic within parent bounds, and slices back to the exact emitted `text`.
+|`tests/test_presentation_random.py` passes all 300 seeded (`0xD0C51A`) cases
+with 0 invariant violations.
+
+|Functional Integrity (Rewrite Safety)
+|Caller runs `rewrite-links` with a valid plan and with stale SHA-256,
+mismatched label, duplicate/unordered range, unsafe `#` target, extra JSON key,
+or symlink plan.
+|Valid plan emits exact target-only preimages that round-trip cleanly via
+`links`; source file remains byte-identical; all 6 invalid plans fail closed.
+|`tests/run.sh` `cmp` verifies untouched source, round-trip re-parse matches 4
+expected links, and 6/6 invalid plans exit non-zero.
+
+|Reliability (Atomic Export & Determinism)
+|Caller exports `interactive-html` twice to distinct paths under
+`SOURCE_DATE_EPOCH`, then attempts to export to an existing file.
+|Both exports succeed atomically (`mode 0644`) with identical bytes and valid
+`export/v1` SHA-256 receipt; third export fails closed without clobbering.
+|`cmp a.html b.html` exits `0`; overwrite attempt exits `1`; `export/v1`
+SHA-256 equals file digest.
+
+|Portability & Hardening
+|Binary is compiled via `make` on Linux and `tui` is launched in an 80x24 PTY
+without Wayland/X11; `present`, `links`, and `rewrite-links` run under
+`LC_ALL=C`, `ar_SA.UTF-8`, and `it_IT.UTF-8`.
+|Build passes `-Wall -Wextra -Wpedantic -Werror` with PIE, full RELRO,
+`_FORTIFY_SOURCE=3`, `x86-64-baseline`; PTY TUI renders title and quits on `q`;
+locale outputs match byte-for-byte.
+|0 compiler warnings; `tests/run.sh` PTY smoke check, `desktop-file-validate`,
+and `cmp` locale checks all exit `0`.
+|===
